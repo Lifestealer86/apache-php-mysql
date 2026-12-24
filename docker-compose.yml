@@ -1,5 +1,4 @@
 services:
-  #Image for apache, php
   web:
     build:
       context: ./images/web
@@ -16,7 +15,12 @@ services:
         YII2_VERSION: ${YII2_VERSION:-}
         YII3: ${YII3:-false}
         YII3_VERSION: ${YII3_VERSION:-}
-    privileged: true
+    userns_mode: "keep-id"
+    cap_add:
+      - SYS_CHROOT
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
     environment:
       - APACHE_RUN_USER=${USER_LOGIN:-login}
       - APACHE_RUN_GROUP=${USER_LOGIN:-login}
@@ -24,48 +28,52 @@ services:
       - SSH_USER=${USER_LOGIN:-login}
       - SSH_PASS=${USER_PASSWORD:-password}
       - LARAVEL11=${LARAVEL11:-false}
+      - LARAVEL11_VERSION=${LARAVEL11_VERSION:-}
       - LARAVEL12=${LARAVEL12:-false}
+      - LARAVEL12_VERSION=${LARAVEL12_VERSION:-}
       - LARAVEL13=${LARAVEL13:-false}
+      - LARAVEL13_VERSION=${LARAVEL13_VERSION:-}
       - YII2=${YII2:-false}
+      - YII2_VERSION=${YII2_VERSION:-}
       - YII3=${YII3:-false}
+      - YII3_VERSION=${YII3_VERSION:-}
     restart: always
     container_name: ${USER_LOGIN:-login}_web
     volumes:
-      - ./data:/var/www/html
+      - ./data:/var/www/html:z
       - ./images/web/start.sh:/usr/local/bin/start.sh:Z
-      - ./images/web/sshd_config:/etc/ssh/sshd_config
+      - ./images/web/sshd_config:/etc/ssh/sshd_config:Z
     ports:
-      - ${SSH_PORT:-22}:22
+      - ${SSH_PORT:-2222}:22
     networks:
       - apache-php-mysql-node-network
 
-  #Image for mariadb
   mariadb:
-    image: docker.io/library/mariadb:12.2
+    image: docker.io/library/mariadb:11.4
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_NAME:-db}
       MYSQL_ROOT_PASSWORD: ${USER_DB_PASSWORD:-password}
       MYSQL_USER: ${USER_LOGIN:-login}
       MYSQL_PASSWORD: ${USER_PASSWORD:-password}
+    volumes:
+      - db_data:/var/lib/mysql
     container_name: ${USER_LOGIN:-login}_mariadb
     networks:
       - apache-php-mysql-node-network
 
-  #Image for phpmyadmin
   phpmyadmin:
-    image: docker.io/phpmyadmin/phpmyadmin
+    image: docker.io/phpmyadmin/phpmyadmin:latest
     restart: unless-stopped
     container_name: ${USER_LOGIN:-login}_phpmyadmin
     environment:
       - PMA_HOST=mariadb
-      - PMA_ABSOLUTE_URI=http://localhost:8080/phpmyadmin
+      - PMA_ABSOLUTE_URI=http://${SERVER_NAME:-localhost}:${WEB_PORT:-8080}/phpmyadmin
     depends_on:
       - mariadb
     networks:
       - apache-php-mysql-node-network
 
-  #Image for proxy server
   proxy:
     build:
       context: ./images/proxy
@@ -75,7 +83,7 @@ services:
     container_name: ${USER_LOGIN:-login}_proxy
     restart: unless-stopped
     volumes:
-      - ./data:/var/www/html:ro
+      - ./data:/var/www/html:ro,z
     ports:
       - ${WEB_PORT:-8080}:80
     depends_on:
@@ -83,6 +91,9 @@ services:
       - phpmyadmin
     networks:
       - apache-php-mysql-node-network
+
+volumes:
+  db_data:
 
 networks:
   apache-php-mysql-node-network:

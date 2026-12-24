@@ -1,4 +1,5 @@
-FROM php:8.4-apache
+FROM docker.io/library/php:8.4-apache
+
 ARG SSH_PASS=password
 ARG SSH_USER=login
 ARG LARAVEL11
@@ -11,6 +12,7 @@ ARG YII2
 ARG YII2_VERSION
 ARG YII3
 ARG YII3_VERSION
+
 RUN /bin/bash -c 'FRAMEWORK_COUNT=0; \
     for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3; do \
         if [ "${!flag}" = "true" ]; then FRAMEWORK_COUNT=$((FRAMEWORK_COUNT + 1)); fi; \
@@ -27,8 +29,8 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     libpng-dev \
     libjpeg62-turbo-dev \
-    libwebp-dev libjpeg62-turbo-dev libpng-dev libxpm-dev \
-    libfreetype6 \
+    libwebp-dev \
+    libxpm-dev \
     libfreetype6-dev \
     locales \
     zip \
@@ -36,29 +38,29 @@ RUN apt-get update && apt-get install -y \
     vim \
     unzip \
     git \
-    curl
+    curl \
+    sudo \
+    openssh-server \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql zip exif pcntl mysqli gd \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install pdo_mysql zip exif pcntl mysqli gd
+RUN mkdir -p /run/sshd && chmod 0755 /run/sshd
 
-RUN apt-get -y install --fix-missing openssh-server
+RUN useradd -m -s /bin/bash -p "$(openssl passwd -1 "$SSH_PASS")" "$SSH_USER" \
+    && usermod -aG sudo "$SSH_USER" \
+    && chown -R "$SSH_USER:$SSH_USER" /var/www \
+    && echo "cd /var/www/html" >> "/home/$SSH_USER/.bashrc"
 
-RUN useradd -m -s /bin/bash -p $(openssl passwd -1 $SSH_PASS) $SSH_USER
-RUN usermod -g $SSH_USER $SSH_USER
-RUN usermod -aG sudo $SSH_USER
-RUN chown -R $SSH_USER.$SSH_USER /var/www
-RUN echo "cd /var/www">>/home/$SSH_USER/.bashrc
-
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin --filename=composer
-
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
 
 COPY start.sh /usr/local/bin/start.sh
 COPY sshd_config /etc/ssh/sshd_config
 
-RUN tmp="$(mktemp)" && tr -d '\r' < /usr/local/bin/start.sh > "$tmp" && mv "$tmp" /usr/local/bin/start.sh && \
-    tmp="$(mktemp)" && tr -d '\r' < /etc/ssh/sshd_config > "$tmp" && mv "$tmp" /etc/ssh/sshd_config
+RUN sed -i 's/\r$//' /usr/local/bin/start.sh /etc/ssh/sshd_config \
+    && chmod +x /usr/local/bin/start.sh
 
-RUN a2enmod rewrite
-RUN sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+RUN a2enmod rewrite \
+    && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
 
-ENTRYPOINT ["/bin/sh", "-c", "tmp=\"$(mktemp)\"; tr -d '\r' < /usr/local/bin/start.sh > \"$tmp\" && cp \"$tmp\" /usr/local/bin/start.sh && rm -f \"$tmp\"; tmp=\"$(mktemp)\"; tr -d '\r' < /etc/ssh/sshd_config > \"$tmp\" && cp \"$tmp\" /etc/ssh/sshd_config 2>/dev/null && rm -f \"$tmp\" || true; chmod 777 /usr/local/bin/start.sh; exec /usr/local/bin/start.sh"]
+ENTRYPOINT ["/bin/bash", "-c", "tr -d '\\r' < /usr/local/bin/start.sh > /tmp/start.sh && chmod +x /tmp/start.sh && exec /tmp/start.sh"]

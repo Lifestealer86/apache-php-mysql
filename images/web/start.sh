@@ -1,6 +1,7 @@
 #!/bin/bash
+set -e
 
-echo "starting services ..."
+echo "Starting services..."
 
 FRAMEWORK_COUNT=0
 for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3; do
@@ -11,30 +12,32 @@ done
 
 if [ "$FRAMEWORK_COUNT" -gt 1 ]; then
     echo "ERROR: Only one framework can be selected at a time." >&2
-    echo "       Frameworks enabled: $FRAMEWORK_COUNT" >&2
-    echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3" >&2
     exit 1
 fi
 
 FRAMEWORK=""
 FRAMEWORK_PACKAGE=""
 FRAMEWORK_VERSION=""
+DOC_ROOT="/var/www/html"
+
 for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3; do
     if [ "${!flag}" = "true" ]; then
         FRAMEWORK="$flag"
         case "$flag" in
-            LARAVEL11) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL11_VERSION}" ;;
-            LARAVEL12) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL12_VERSION}" ;;
-            LARAVEL13) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL13_VERSION}" ;;
-            YII2)      FRAMEWORK_PACKAGE="yiisoft/yii2-app-basic" ; FRAMEWORK_VERSION="${YII2_VERSION}" ;;
-            YII3)      FRAMEWORK_PACKAGE="yiisoft/app" ; FRAMEWORK_VERSION="${YII3_VERSION}" ;;
+            LARAVEL11) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL11_VERSION}" ; DOC_ROOT="/var/www/html/public" ;;
+            LARAVEL12) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL12_VERSION}" ; DOC_ROOT="/var/www/html/public" ;;
+            LARAVEL13) FRAMEWORK_PACKAGE="laravel/laravel" ; FRAMEWORK_VERSION="${LARAVEL13_VERSION}" ; DOC_ROOT="/var/www/html/public" ;;
+            YII2)      FRAMEWORK_PACKAGE="yiisoft/yii2-app-basic" ; FRAMEWORK_VERSION="${YII2_VERSION}" ; DOC_ROOT="/var/www/html/web" ;;
+            YII3)      FRAMEWORK_PACKAGE="yiisoft/app" ; FRAMEWORK_VERSION="${YII3_VERSION}" ; DOC_ROOT="/var/www/html/public" ;;
         esac
         break
     fi
 done
 
-chown -R $SSH_USER:$SSH_USER /var/www/html
-chmod 777 -R /var/www/html
+sed -i "s|DocumentRoot /var/www/html.*|DocumentRoot ${DOC_ROOT}|g" /etc/apache2/sites-available/000-default.conf
+
+mkdir -p /var/www/html
+chown -R "$SSH_USER:$SSH_USER" /var/www/html
 
 if [ -z "$(ls -A /var/www/html 2>/dev/null)" ]; then
     if [ -n "$FRAMEWORK_PACKAGE" ]; then
@@ -46,11 +49,21 @@ if [ -z "$(ls -A /var/www/html 2>/dev/null)" ]; then
     else
         echo '<?php phpinfo(); ?>' > /var/www/html/index.php
     fi
-    chown -R $SSH_USER:$SSH_USER /var/www/html
-    chmod 777 -R /var/www/html
 fi
 
-service ssh start
-apache2-foreground
+chown -R "$SSH_USER:$SSH_USER" /var/www/html
+find /var/www/html -type d -exec chmod 755 {} +
+find /var/www/html -type f -exec chmod 644 {} +
 
-echo "...done!"
+# Права на запись для директорий кэша и логов фреймворков
+for writable_dir in /var/www/html/runtime /var/www/html/web/assets /var/www/html/storage /var/www/html/bootstrap/cache; do
+    if [ -d "$writable_dir" ]; then
+        chmod -R 775 "$writable_dir"
+    fi
+done
+
+ssh-keygen -A
+mkdir -p /run/sshd
+/usr/sbin/sshd
+
+exec apache2-foreground
