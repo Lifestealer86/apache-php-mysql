@@ -3,7 +3,7 @@
 echo "starting services ..."
 
 FRAMEWORK_COUNT=0
-for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR; do
+for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3; do
     if [ "${!flag}" = "true" ]; then
         FRAMEWORK_COUNT=$((FRAMEWORK_COUNT + 1))
     fi
@@ -12,7 +12,7 @@ done
 if [ "$FRAMEWORK_COUNT" -gt 1 ]; then
     echo "ERROR: Only one framework can be selected at a time." >&2
     echo "       Frameworks enabled: $FRAMEWORK_COUNT" >&2
-    echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR" >&2
+    echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3" >&2
     exit 1
 fi
 

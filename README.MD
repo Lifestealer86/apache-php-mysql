@@ -1,12 +1,12 @@
 # Simple Space
-Workspace with web-server, php, mariadb, node
+Workspace with web-server, php, mariadb
 
 ## 1. Install project
 *Note: for the work, you must have git installed*
 
 Clone the repository
 
-`git clone https://github.com/lifestealer86/apache-php-mysql-node`
+`git clone https://github.com/lifestealer86/apache-php-mysql`
 
 ## 2. Project settings
 *Note: settings are in .env file*
@@ -25,9 +25,6 @@ Clone the repository
 | LARAVEL13 | Install Laravel 13 (default false)                                                                                           |
 | YII2 | Install Yii 2 (default false)                                                                                                |
 | YII3 | Install Yii 3 (default false)                                                                                                |
-| VUE | Flag for the need to install the framework (default false)                                                                   |
-| REACT | Flag for the need to install the framework (default false)                                                                   |
-| ANGULAR | Flag for the need to install the framework (default false)                                                                   |
 | LARAVEL11_VERSION | Laravel 11 version constraint for composer, e.g. `11.*` (empty = latest stable) |
 | LARAVEL12_VERSION | Laravel 12 version constraint for composer, e.g. `12.*` (empty = latest stable) |
 | LARAVEL13_VERSION | Laravel 13 version constraint for composer, e.g. `13.*` (empty = latest stable) |
@@ -38,7 +35,7 @@ Clone the repository
 Only **one** framework flag may be set to `true`. If you enable more than one, the build fails with an error and the container will not start:
 ```
 ERROR: Only one framework can be selected at a time.
-       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR
+       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3
 ```
 
 ## 2. Run project

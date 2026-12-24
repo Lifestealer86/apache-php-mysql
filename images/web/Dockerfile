@@ -11,18 +11,14 @@ ARG YII2
 ARG YII2_VERSION
 ARG YII3
 ARG YII3_VERSION
-ARG VUE
-ARG REACT
-ARG ANGULAR
-
 RUN /bin/bash -c 'FRAMEWORK_COUNT=0; \
-    for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR; do \
+    for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3; do \
         if [ "${!flag}" = "true" ]; then FRAMEWORK_COUNT=$((FRAMEWORK_COUNT + 1)); fi; \
     done; \
     if [ "$FRAMEWORK_COUNT" -gt 1 ]; then \
         echo "ERROR: Only one framework can be selected at a time." >&2; \
         echo "       Frameworks enabled: $FRAMEWORK_COUNT" >&2; \
-        echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR" >&2; \
+        echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3" >&2; \
         exit 1; \
     fi'
 
@@ -54,18 +50,6 @@ RUN echo "cd /var/www">>/home/$SSH_USER/.bashrc
 
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin --filename=composer
 
-RUN curl -fsSL https://deb.nodesource.com/setup_current.x | bash - && apt-get install -y nodejs
-
-RUN if [ "${VUE}" = "true" ]; then npm install -g @vue/cli; fi
-
-RUN if [ "${REACT}" = "true" ]; then npm install -g create-react-app && \
-                                su - $SSH_USER -c "create-react-app react-project" && \
-                                cp -a -T /home/${SSH_USER}/react-project /var/www/react-project; fi
-
-RUN if [ "${ANGULAR}" = "true" ]; then npm install -g @angular/cli && \
-                                su - $SSH_USER -c "ng new angular-project" && \
-                                cp -a -T /home/${SSH_USER}/angular-project /var/www/angular-project; fi
-
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY start.sh /usr/local/bin/start.sh
@@ -75,5 +59,6 @@ RUN tmp="$(mktemp)" && tr -d '\r' < /usr/local/bin/start.sh > "$tmp" && mv "$tmp
     tmp="$(mktemp)" && tr -d '\r' < /etc/ssh/sshd_config > "$tmp" && mv "$tmp" /etc/ssh/sshd_config
 
 RUN a2enmod rewrite
+RUN sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
 ENTRYPOINT ["/bin/sh", "-c", "tmp=\"$(mktemp)\"; tr -d '\r' < /usr/local/bin/start.sh > \"$tmp\" && cp \"$tmp\" /usr/local/bin/start.sh && rm -f \"$tmp\"; tmp=\"$(mktemp)\"; tr -d '\r' < /etc/ssh/sshd_config > \"$tmp\" && cp \"$tmp\" /etc/ssh/sshd_config 2>/dev/null && rm -f \"$tmp\" || true; chmod 777 /usr/local/bin/start.sh; exec /usr/local/bin/start.sh"]

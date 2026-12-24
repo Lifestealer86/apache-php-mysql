@@ -1,5 +1,5 @@
 services:
-  #Image for apache, php, node
+  #Image for apache, php
   web:
     build:
       context: ./images/web
@@ -16,9 +16,6 @@ services:
         YII2_VERSION: ${YII2_VERSION:-}
         YII3: ${YII3:-false}
         YII3_VERSION: ${YII3_VERSION:-}
-        VUE: ${VUE:-false}
-        REACT: ${REACT:-false}
-        ANGULAR: ${ANGULAR:-false}
     privileged: true
     environment:
       - APACHE_RUN_USER=${USER_LOGIN:-login}
@@ -31,9 +28,6 @@ services:
       - LARAVEL13=${LARAVEL13:-false}
       - YII2=${YII2:-false}
       - YII3=${YII3:-false}
-      - VUE=${VUE:-false}
-      - REACT=${REACT:-false}
-      - ANGULAR=${ANGULAR:-false}
     restart: always
     container_name: ${USER_LOGIN:-login}_web
     volumes:
@@ -80,6 +74,8 @@ services:
         WEB_PORT: ${WEB_PORT:-8080}
     container_name: ${USER_LOGIN:-login}_proxy
     restart: unless-stopped
+    volumes:
+      - ./data:/var/www/html:ro
     ports:
       - ${WEB_PORT:-8080}:80
     depends_on:
