@@ -37,7 +37,21 @@ done
 sed -i "s|DocumentRoot /var/www/html.*|DocumentRoot ${DOC_ROOT}|g" /etc/apache2/sites-available/000-default.conf
 
 mkdir -p /var/www/html
-chown -R "$SSH_USER:$SSH_USER" /var/www/html
+
+TARGET_UID=$(stat -c '%u' /var/www/html)
+TARGET_GID=$(stat -c '%g' /var/www/html)
+
+if [ "$TARGET_UID" -eq 0 ]; then
+    usermod -o -u 0 -g 0 "$SSH_USER" 2>/dev/null || true
+    export APACHE_RUN_USER=www-data
+    export APACHE_RUN_GROUP=www-data
+else
+    # Docker Desktop / Linux с обычным UID
+    groupmod -o -g "$TARGET_GID" "$SSH_USER" 2>/dev/null || true
+    usermod -o -u "$TARGET_UID" -g "$TARGET_GID" "$SSH_USER" 2>/dev/null || true
+    export APACHE_RUN_USER="$SSH_USER"
+    export APACHE_RUN_GROUP="$SSH_USER"
+fi
 
 if [ -z "$(ls -A /var/www/html 2>/dev/null)" ]; then
     if [ -n "$FRAMEWORK_PACKAGE" ]; then
@@ -48,17 +62,21 @@ if [ -z "$(ls -A /var/www/html 2>/dev/null)" ]; then
         su - "$SSH_USER" -c "/usr/bin/composer create-project --prefer-dist --no-interaction ${PACKAGE} /var/www/html"
     else
         echo '<?php phpinfo(); ?>' > /var/www/html/index.php
+        chown "$TARGET_UID:$TARGET_GID" /var/www/html/index.php
     fi
 fi
 
-chown -R "$SSH_USER:$SSH_USER" /var/www/html
 find /var/www/html -type d -exec chmod 755 {} +
 find /var/www/html -type f -exec chmod 644 {} +
 
-# Права на запись для директорий кэша и логов фреймворков
 for writable_dir in /var/www/html/runtime /var/www/html/web/assets /var/www/html/storage /var/www/html/bootstrap/cache; do
     if [ -d "$writable_dir" ]; then
-        chmod -R 775 "$writable_dir"
+        if [ "$TARGET_UID" -eq 0 ]; then
+            # В rootless Podman даём права 777 только на папки кэша/логов, чтобы www-data мог туда писать
+            chmod -R 777 "$writable_dir"
+        else
+            chmod -R 775 "$writable_dir"
+        fi
     fi
 done
 

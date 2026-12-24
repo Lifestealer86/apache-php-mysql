@@ -49,8 +49,10 @@ RUN mkdir -p /run/sshd && chmod 0755 /run/sshd
 
 RUN useradd -m -s /bin/bash -p "$(openssl passwd -1 "$SSH_PASS")" "$SSH_USER" \
     && usermod -aG sudo "$SSH_USER" \
+    && echo "$SSH_USER ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && chown -R "$SSH_USER:$SSH_USER" /var/www \
     && echo "cd /var/www/html" >> "/home/$SSH_USER/.bashrc"
+
 
 COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
 

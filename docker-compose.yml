@@ -15,7 +15,6 @@ services:
         YII2_VERSION: ${YII2_VERSION:-}
         YII3: ${YII3:-false}
         YII3_VERSION: ${YII3_VERSION:-}
-    userns_mode: "keep-id"
     cap_add:
       - SYS_CHROOT
       - SETUID
