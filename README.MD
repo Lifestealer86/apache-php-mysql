@@ -28,18 +28,18 @@ Clone the repository
 | VUE | Flag for the need to install the framework (default false)                                                                   |
 | REACT | Flag for the need to install the framework (default false)                                                                   |
 | ANGULAR | Flag for the need to install the framework (default false)                                                                   |
+| LARAVEL11_VERSION | Laravel 11 version constraint for composer, e.g. `11.*` (empty = latest stable) |
+| LARAVEL12_VERSION | Laravel 12 version constraint for composer, e.g. `12.*` (empty = latest stable) |
+| LARAVEL13_VERSION | Laravel 13 version constraint for composer, e.g. `13.*` (empty = latest stable) |
+| YII2_VERSION | Yii 2 version constraint for composer, e.g. `2.0.*` (empty = latest stable) |
+| YII3_VERSION | Yii 3 version constraint for composer, e.g. `3.*` (empty = latest stable) |
 
 ### One framework at a time
 Only **one** framework flag may be set to `true`. If you enable more than one, the build fails with an error and the container will not start:
 ```
 ERROR: Only one framework can be selected at a time.
-       Frameworks enabled: 2
-       Set only one of LARAVEL11, LARAVEL12, LARAVEL13, YII2, YII3, VUE, REACT, ANGULAR to 'true'.
+       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR
 ```
-| LARAVEL12_VERSION | Laravel 12 version constraint for composer, e.g. `12.*` (empty = latest stable) |
-| LARAVEL13_VERSION | Laravel 13 version constraint for composer, e.g. `13.*` (empty = latest stable) |
-| YII2_VERSION | Yii 2 version constraint for composer, e.g. `2.0.*` (empty = latest stable) |
-| YII3_VERSION | Yii 3 version constraint for composer, e.g. `3.*` (empty = latest stable) |
 
 ## 2. Run project
 *Note: for the project to work, you must have docker and docker-compose installed*
@@ -48,19 +48,5 @@ ERROR: Only one framework can be selected at a time.
 `docker-compose up -d`
 or
 `podman-compose up -d`
-
-### Images
-All images are pulled from `docker.io` explicitly (`docker.io/library/mariadb:12.2`, `docker.io/phpmyadmin/phpmyadmin`, `docker.io/library/nginx:1.19.6-alpine`), so the stack builds identically under Docker and Podman.
-
-### Framework versions
-Framework versions are controlled in `.env`. A version constraint such as `11.*` installs the latest matching release on Packagist — leave the variable empty to always get the absolute latest stable version without rebuilding the Dockerfile.
-
-Frameworks are installed into `/var/www` inside the `web` container:
-- `laravel11`, `laravel12`, `laravel13` — `composer create-project laravel/laravel`
-- `yii2` — `composer create-project yiisoft/yii2-app-basic`
-- `yi3` — `composer create-project yiisoft/app`
-
-### Automatic sync into the container without rebuild
-`./data/html` is bind-mounted to `/var/www/html`, so changes to files on the host appear in the container immediately — no `docker-compose build` needed. Restart (`docker-compose restart web`) is enough after toggling framework flags.
 
 ## PS Based on original image by https://github.com/jurapro/apache-php-mysql-node

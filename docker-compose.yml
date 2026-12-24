@@ -24,6 +24,8 @@ services:
       - APACHE_RUN_USER=${USER_LOGIN:-login}
       - APACHE_RUN_GROUP=${USER_LOGIN:-login}
       - LC_CDPATH=/var/www/html
+      - SSH_USER=${USER_LOGIN:-login}
+      - SSH_PASS=${USER_PASSWORD:-password}
       - LARAVEL11=${LARAVEL11:-false}
       - LARAVEL12=${LARAVEL12:-false}
       - LARAVEL13=${LARAVEL13:-false}
@@ -35,7 +37,7 @@ services:
     restart: always
     container_name: ${USER_LOGIN:-login}_web
     volumes:
-      - ./data/html:/var/www/html
+      - ./data:/var/www/html
       - ./images/web/start.sh:/usr/local/bin/start.sh:Z
       - ./images/web/sshd_config:/etc/ssh/sshd_config
     ports:
