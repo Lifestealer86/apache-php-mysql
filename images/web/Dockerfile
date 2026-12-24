@@ -1,11 +1,31 @@
 FROM php:8.4-apache
 ARG SSH_PASS=password
 ARG SSH_USER=login
-ARG LARAVEL
-ARG YII
+ARG LARAVEL11
+ARG LARAVEL11_VERSION
+ARG LARAVEL12
+ARG LARAVEL12_VERSION
+ARG LARAVEL13
+ARG LARAVEL13_VERSION
+ARG YII2
+ARG YII2_VERSION
+ARG YII3
+ARG YII3_VERSION
 ARG VUE
 ARG REACT
 ARG ANGULAR
+
+# Validate that no more than one framework is selected at build time.
+RUN /bin/bash -c 'FRAMEWORK_COUNT=0; \
+    for flag in LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR; do \
+        if [ "${!flag}" = "true" ]; then FRAMEWORK_COUNT=$((FRAMEWORK_COUNT + 1)); fi; \
+    done; \
+    if [ "$FRAMEWORK_COUNT" -gt 1 ]; then \
+        echo "ERROR: Only one framework can be selected at a time." >&2; \
+        echo "       Frameworks enabled: $FRAMEWORK_COUNT" >&2; \
+        echo "       Enable only one of: LARAVEL11 LARAVEL12 LARAVEL13 YII2 YII3 VUE REACT ANGULAR" >&2; \
+        exit 1; \
+    fi'
 
 # Install dependencies
 RUN apt-get update && apt-get install -y \
@@ -42,13 +62,22 @@ RUN echo "cd /var/www">>/home/$SSH_USER/.bashrc
 # INSTALL COMPOSER
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin --filename=composer
 
-#install Laravel
-RUN if [ "${LARAVEL}" = "true" ]; then su - $SSH_USER -c "composer global require laravel/installer" && \
-                                ln -s /home/$SSH_USER/.config/composer/vendor/bin/laravel /usr/local/bin/laravel; fi
+# Helper: install a composer project into /var/www/<dir> when the flag is "true".
+# VERSION, if non-empty, is passed as a composer version constraint (e.g. "11.*").
+# Empty version installs the latest stable release — that way the image always
+# gets current framework versions without touching the Dockerfile.
+ARG INSTALL_FRAMEWORK=/usr/local/bin/install-framework.sh
+COPY install-framework.sh $INSTALL_FRAMEWORK
+RUN tr -d '\r' < $INSTALL_FRAMEWORK > "$(mktemp)" && mv "$(mktemp)" $INSTALL_FRAMEWORK && chmod 755 $INSTALL_FRAMEWORK
 
-#install Yii
-RUN if [ "${YII}" = "true" ]; then su - $SSH_USER -c "composer create-project --prefer-dist yiisoft/yii2-app-basic basic" && \
-                               cp -a -T /home/${SSH_USER}/basic /var/www/basic-yii; fi
+# Laravel 11 / 12 / 13
+RUN if [ "${LARAVEL11}" = "true" ]; then $INSTALL_FRAMEWORK laravel/laravel /var/www/laravel11 "${LARAVEL11_VERSION}" $SSH_USER; fi
+RUN if [ "${LARAVEL12}" = "true" ]; then $INSTALL_FRAMEWORK laravel/laravel /var/www/laravel12 "${LARAVEL12_VERSION}" $SSH_USER; fi
+RUN if [ "${LARAVEL13}" = "true" ]; then $INSTALL_FRAMEWORK laravel/laravel /var/www/laravel13 "${LARAVEL13_VERSION}" $SSH_USER; fi
+
+# Yii2 / Yii3
+RUN if [ "${YII2}" = "true" ]; then $INSTALL_FRAMEWORK yiisoft/yii2-app-basic /var/www/yii2 "${YII2_VERSION}" $SSH_USER; fi
+RUN if [ "${YII3}" = "true" ]; then $INSTALL_FRAMEWORK yiisoft/app /var/www/yi3 "${YII3_VERSION}" $SSH_USER; fi
 
 #Install node
 RUN curl -fsSL https://deb.nodesource.com/setup_current.x | bash - && apt-get install -y nodejs

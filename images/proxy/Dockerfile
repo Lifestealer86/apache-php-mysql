@@ -1,4 +1,4 @@
-FROM nginx:1.19.6-alpine
+FROM docker.io/library/nginx:1.19.6-alpine
 ARG FILE_CONFIG=nginx.conf
 
 COPY $FILE_CONFIG /etc/nginx/conf.d/default.conf

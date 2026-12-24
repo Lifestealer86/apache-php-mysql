@@ -6,8 +6,16 @@ services:
       args:
         SSH_PASS: ${USER_PASSWORD:-password}
         SSH_USER: ${USER_LOGIN:-login}
-        LARAVEL: ${LARAVEL:-false}
-        YII: ${YII:-false}
+        LARAVEL11: ${LARAVEL11:-false}
+        LARAVEL11_VERSION: ${LARAVEL11_VERSION:-}
+        LARAVEL12: ${LARAVEL12:-false}
+        LARAVEL12_VERSION: ${LARAVEL12_VERSION:-}
+        LARAVEL13: ${LARAVEL13:-false}
+        LARAVEL13_VERSION: ${LARAVEL13_VERSION:-}
+        YII2: ${YII2:-false}
+        YII2_VERSION: ${YII2_VERSION:-}
+        YII3: ${YII3:-false}
+        YII3_VERSION: ${YII3_VERSION:-}
         VUE: ${VUE:-false}
         REACT: ${REACT:-false}
         ANGULAR: ${ANGULAR:-false}
@@ -16,6 +24,14 @@ services:
       - APACHE_RUN_USER=${USER_LOGIN:-login}
       - APACHE_RUN_GROUP=${USER_LOGIN:-login}
       - LC_CDPATH=/var/www/html
+      - LARAVEL11=${LARAVEL11:-false}
+      - LARAVEL12=${LARAVEL12:-false}
+      - LARAVEL13=${LARAVEL13:-false}
+      - YII2=${YII2:-false}
+      - YII3=${YII3:-false}
+      - VUE=${VUE:-false}
+      - REACT=${REACT:-false}
+      - ANGULAR=${ANGULAR:-false}
     restart: always
     container_name: ${USER_LOGIN:-login}_web
     volumes:
